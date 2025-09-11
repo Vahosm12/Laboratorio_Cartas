@@ -40,40 +40,32 @@ public class FrmJuego extends JFrame {
         tpJugadores = new JTabbedPane();
         tpJugadores.addTab("Martín Estrada Contreras", pnlJugador1);
         tpJugadores.addTab("Raúl Vidal", pnlJugador2);
-
         tpJugadores.setBounds(10, 40, 550, 200);
         getContentPane().add(tpJugadores);
 
-        // agregar los eventos
         btnRepartir.addActionListener(new ActionListener() {
-
             @Override
             public void actionPerformed(ActionEvent e) {
                 repartir();
             }
-
         });
 
         btnVerificar.addActionListener(new ActionListener() {
-
             @Override
             public void actionPerformed(ActionEvent e) {
                 verificar();
             }
-
         });
 
-        // instancias de los jugadores
         jugador1 = new Jugador();
         jugador2 = new Jugador();
     }
 
     private void repartir() {
-        // repartir las cartas
         jugador1.repartir();
         jugador2.repartir();
-
-        // mostrar las cartas
+        pnlJugador1.removeAll();
+        pnlJugador2.removeAll();
         jugador1.mostrar(pnlJugador1);
         jugador2.mostrar(pnlJugador2);
     }
@@ -82,15 +74,18 @@ public class FrmJuego extends JFrame {
         String mensaje = "";
         switch (tpJugadores.getSelectedIndex()) {
             case 0:
-                mensaje = jugador1.getGrupos() + "\n" + jugador1.getPuntaje();
+                mensaje = jugador1.getGrupos();
                 break;
             case 1:
-                mensaje = jugador2.getGrupos() + "\n" + jugador2.getPuntaje();
+                mensaje = jugador2.getGrupos();
                 break;
         }
         JOptionPane.showMessageDialog(null, mensaje);
     }
 
+    // Este es el método principal que inicia la aplicación
+    public static void main(String[] args) {
+        FrmJuego frm = new FrmJuego();
+        frm.setVisible(true);
+    }
 }
-    
-

@@ -28,78 +28,129 @@ public class Jugador {
     }
 
     public String getGrupos() {
-        StringBuilder resultado = new StringBuilder();
+        String resultado = "";
+        boolean hayGrupos = false;
+
+        // 1. Encontrar grupos de cartas del mismo valor
         int[] contadores = new int[13];
-        boolean[] enGrupo = new boolean[TOTAL_CARTAS];
-        int puntajeSobrantes = 0;
-    
-        // 1. Contar la frecuencia de cada carta y marcar las que forman parte de un grupo
         for (int i = 0; i < TOTAL_CARTAS; i++) {
             contadores[cartas[i].getNombre().ordinal()]++;
         }
-    
-        // 2. Identificar y listar los grupos
-        boolean hayGrupos = false;
-        List<String> gruposEncontrados = new ArrayList<>();
-        for (int p = 0; p < contadores.length; p++) {
-            if (contadores[p] >= 2) {
+        for (int i = 0; i < 13; i++) {
+            if (contadores[i] >= 2) {
                 hayGrupos = true;
-                gruposEncontrados.add(Grupo.values()[contadores[p]] + " de " + NombreCarta.values()[p]);
+                if (contadores[i] == 3) {
+                    resultado += "Terna de " + NombreCarta.values()[i] + "\n";
+                } else if (contadores[i] == 2) {
+                    resultado += "Par de " + NombreCarta.values()[i] + "\n";
+                }
+            }
+        }
+        
+        // 2. Encontrar secuencias de la misma pinta
+        for (Pinta pinta : Pinta.values()) {
+            List<Carta> cartasDePinta = new ArrayList<>();
+            for (int i = 0; i < TOTAL_CARTAS; i++) {
+                if (cartas[i].getPinta().equals(pinta)) {
+                    cartasDePinta.add(cartas[i]);
+                }
+            }
+            
+            ordenarCartasPorNombre(cartasDePinta);
+
+            for (int i = 0; i <= cartasDePinta.size() - 3; i++) {
+                if (cartasDePinta.get(i+1).getNombre().ordinal() == cartasDePinta.get(i).getNombre().ordinal() + 1 &&
+                    cartasDePinta.get(i+2).getNombre().ordinal() == cartasDePinta.get(i+1).getNombre().ordinal() + 1) {
+                    hayGrupos = true;
+                    resultado += "Terna de " + pinta + " de " + cartasDePinta.get(i).getNombre() + " a " + cartasDePinta.get(i+2).getNombre() + "\n";
+                }
+            }
+            for (int i = 0; i <= cartasDePinta.size() - 2; i++) {
+                if (cartasDePinta.get(i+1).getNombre().ordinal() == cartasDePinta.get(i).getNombre().ordinal() + 1) {
+                    hayGrupos = true;
+                    resultado += "Par de " + pinta + " de " + cartasDePinta.get(i).getNombre() + " a " + cartasDePinta.get(i+1).getNombre() + "\n";
+                }
+            }
+        }
+        
+        // 3. Obtener el puntaje de las cartas sobrantes
+        String sobrantes = "";
+        int puntajeSobrantes = 0;
+        List<Carta> cartasEnGrupos = new ArrayList<>();
+        
+        // Llenar la lista de cartas que ya están en algún grupo
+        // (Este es el paso clave para que las cartas se repitan)
+        for (int i = 0; i < TOTAL_CARTAS; i++) {
+            boolean estaEnGrupo = false;
+            if (contadores[cartas[i].getNombre().ordinal()] >= 2) {
+                estaEnGrupo = true;
+            }
+            if (!estaEnGrupo) {
+                for (Pinta pinta : Pinta.values()) {
+                    List<Carta> cartasDePinta = new ArrayList<>();
+                    for (int j = 0; j < TOTAL_CARTAS; j++) {
+                        if (cartas[j].getPinta().equals(pinta)) {
+                            cartasDePinta.add(cartas[j]);
+                        }
+                    }
+                    ordenarCartasPorNombre(cartasDePinta);
+                    for (int k = 0; k < cartasDePinta.size() - 2; k++) {
+                        if (cartasDePinta.get(k+1).getNombre().ordinal() == cartasDePinta.get(k).getNombre().ordinal() + 1 &&
+                            cartasDePinta.get(k+2).getNombre().ordinal() == cartasDePinta.get(k+1).getNombre().ordinal() + 1) {
+                            if (cartasDePinta.get(k) == cartas[i] || cartasDePinta.get(k+1) == cartas[i] || cartasDePinta.get(k+2) == cartas[i]) {
+                                estaEnGrupo = true;
+                            }
+                        }
+                    }
+                    for (int k = 0; k < cartasDePinta.size() - 1; k++) {
+                        if (cartasDePinta.get(k+1).getNombre().ordinal() == cartasDePinta.get(k).getNombre().ordinal() + 1) {
+                            if (cartasDePinta.get(k) == cartas[i] || cartasDePinta.get(k+1) == cartas[i]) {
+                                estaEnGrupo = true;
+                            }
+                        }
+                    }
+                }
+            }
+            
+            if (!estaEnGrupo) {
+                sobrantes += cartas[i].getNombre() + " de " + cartas[i].getPinta() + "\n";
+                puntajeSobrantes += getPuntajeCarta(cartas[i]);
             }
         }
         
         if (!hayGrupos) {
-            resultado.append("No se encontraron grupos.\n");
+            resultado = "No se encontraron grupos.\n";
         } else {
-            resultado.append("Se encontraron los siguientes grupos:\n");
-            for (String grupo : gruposEncontrados) {
-                resultado.append(grupo).append("\n");
-            }
-    
-            // 3. Marcar las cartas que están en un grupo
-            for (int i = 0; i < TOTAL_CARTAS; i++) {
-                if (contadores[cartas[i].getNombre().ordinal()] >= 2) {
-                    enGrupo[i] = true;
+            resultado = "Se encontraron los siguientes grupos:\n" + resultado;
+        }
+
+        resultado += "\nSobrantes:\n" + sobrantes;
+        resultado += "\nPuntos: " + puntajeSobrantes;
+        
+        return resultado;
+    }
+
+    private void ordenarCartasPorNombre(List<Carta> lista) {
+        int n = lista.size();
+        for (int i = 0; i < n - 1; i++) {
+            for (int j = 0; j < n - i - 1; j++) {
+                if (lista.get(j).getNombre().ordinal() > lista.get(j + 1).getNombre().ordinal()) {
+                    Carta temp = lista.get(j);
+                    lista.set(j, lista.get(j + 1));
+                    lista.set(j + 1, temp);
                 }
             }
         }
-    
-        // 4. Encontrar y listar las cartas sobrantes y calcular su puntaje
-        List<String> cartasSobrantes = new ArrayList<>();
-        for (int i = 0; i < TOTAL_CARTAS; i++) {
-            if (!enGrupo[i]) {
-                cartasSobrantes.add(cartas[i].getNombre() + " de " + cartas[i].getPinta());
-                puntajeSobrantes += getPuntajeCarta(cartas[i]);
-            }
-        }
-    
-        if (!cartasSobrantes.isEmpty()) {
-            resultado.append("\nSobrantes:\n");
-            for (String carta : cartasSobrantes) {
-                resultado.append(carta).append("\n");
-            }
-            resultado.append("\nPuntos:\n").append(puntajeSobrantes);
-        } else if (hayGrupos) {
-            resultado.append("\nNo hay cartas sobrantes.");
-        }
-    
-        return resultado.toString();
     }
 
-    // Este es el método que calcula el puntaje de una sola carta.
     private int getPuntajeCarta(Carta carta) {
         int valor = carta.getNombre().ordinal() + 1;
-        if (valor == 1) { // As vale 1
+        if (valor == 1) {
             return 1;
         }
-        if (valor >= 11) { // J, Q, K valen 10
+        if (valor >= 11) {
             return 10;
         }
         return valor;
-    }
-
-    public String getPuntaje() {
-        // Este método no es necesario ya que toda la lógica se maneja en getGrupos()
-        return "";
     }
 }
